@@ -1,0 +1,10 @@
+.venv
+__pycache__
+dataset
+user_photos
+model.keras
+train_rooms.py
+requirements.txt
+*.pyc
+.git
+.idea

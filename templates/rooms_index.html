@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Определитель типа аудитории</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0b1120;
+            --panel: #111827;
+            --panel-soft: #1e293b;
+            --border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #14b8a6;
+            --accent-hover: #0d9488;
+            --accent-text: #042f2e;
+            --ok-bg: #042f2e;
+            --ok-border: #115e59;
+            --ok-text: #99f6e4;
+            --alt-bg: #172554;
+            --alt-border: #1e40af;
+            --alt-text: #bfdbfe;
+            --err-bg: #450a0a;
+            --err-border: #991b1b;
+            --err-text: #fecaca;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 2.5rem 1rem;
+            display: grid;
+            place-items: center;
+            background: radial-gradient(circle at top, #16233b 0%, var(--bg) 60%);
+            color: var(--text);
+            font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+            accent-color: var(--accent);
+        }
+
+        .panel {
+            width: 100%;
+            max-width: 27rem;
+            padding: 1.75rem;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+
+        .badge {
+            display: inline-block;
+            margin-block-end: 0.75rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            background: var(--panel-soft);
+            color: var(--accent);
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0 0 0.35rem;
+            font-size: 1.35rem;
+            line-height: 1.25;
+        }
+
+        .desc {
+            margin: 0 0 1.4rem;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        input[type="file"] {
+            width: 100%;
+            min-height: 48px;
+            padding: 0.55rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--panel-soft);
+            color: var(--muted);
+            font: inherit;
+            font-size: max(0.95rem, 1em);
+            cursor: pointer;
+        }
+
+        input[type="file"]::file-selector-button {
+            margin-inline-end: 0.75rem;
+            padding: 0.45rem 0.85rem;
+            border: 0;
+            border-radius: 7px;
+            background: #334155;
+            color: var(--text);
+            font: inherit;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        input[type="file"]::file-selector-button:hover {
+            background: #475569;
+        }
+
+        input[type="file"]:focus-visible,
+        button[type="submit"]:focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .preview {
+            display: none;
+            width: 100%;
+            max-height: 230px;
+            margin-block-start: 1rem;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .preview.show { display: block; }
+
+        button[type="submit"] {
+            width: 100%;
+            min-height: 48px;
+            margin-block-start: 1rem;
+            padding: 0.75rem 1rem;
+            border: 0;
+            border-radius: 10px;
+            background: var(--accent);
+            color: var(--accent-text);
+            font: inherit;
+            font-size: max(1rem, 1em);
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s, opacity 0.15s;
+        }
+
+        button[type="submit"]:hover:not(:disabled) {
+            background: var(--accent-hover);
+            color: #f0fdfa;
+        }
+
+        button[type="submit"]:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+
+        .output {
+            display: none;
+            margin-block-start: 1rem;
+            padding: 0.9rem 1rem;
+            border-radius: 10px;
+            border: 1px solid transparent;
+        }
+
+        .output.show { display: block; }
+        .output.computer { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+        .output.classroom { background: var(--alt-bg); border-color: var(--alt-border); color: var(--alt-text); }
+        .output.error { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+
+        .output-title { font-weight: 700; }
+        .output-sub { margin-block-start: 0.2rem; font-size: 0.85rem; opacity: 0.9; }
+    </style>
+</head>
+<body>
+    <main class="panel">
+        <span class="badge">Кампус · CV</span>
+        <h1>Тип аудитории вуза</h1>
+        <p class="desc">Загрузите фото кабинета — сервис отличит компьютерный класс от обычной аудитории.</p>
+
+        <form id="room-form" action="/predict" method="POST">
+            <div class="field">
+                <label for="room-photo">Фотография аудитории (JPG или PNG)</label>
+                <input id="room-photo" name="photo" type="file" accept="image/jpeg,image/png" required>
+            </div>
+
+            <img id="preview" class="preview" alt="Предпросмотр фотографии аудитории">
+
+            <button type="submit" id="run-btn">Определить тип</button>
+        </form>
+
+        <div id="output" class="output" role="status" aria-live="polite"></div>
+    </main>
+
+    <script>
+        const form = document.querySelector('#room-form');
+        const fileInput = document.querySelector('#room-photo');
+        const preview = document.querySelector('#preview');
+        const runBtn = document.querySelector('#run-btn');
+        const output = document.querySelector('#output');
+
+        let objectUrl = null;
+
+        function setOutput(kind, title, subtitle = '') {
+            output.className = `output show ${kind}`;
+            output.textContent = '';
+            const main = document.createElement('div');
+            main.className = 'output-title';
+            main.textContent = title;
+            output.append(main);
+            if (subtitle) {
+                const sub = document.createElement('div');
+                sub.className = 'output-sub';
+                sub.textContent = subtitle;
+                output.append(sub);
+            }
+        }
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files[0];
+            if (!file) return;
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            objectUrl = URL.createObjectURL(file);
+            preview.src = objectUrl;
+            preview.classList.add('show');
+            output.className = 'output';
+            output.textContent = '';
+        });
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const file = fileInput.files[0];
+            if (!file) {
+                setOutput('error', 'Выберите изображение в формате JPG или PNG.');
+                return;
+            }
+            runBtn.disabled = true;
+            runBtn.textContent = 'Анализируем…';
+            try {
+                const res = await fetch('/predict', { method: 'POST', body: file });
+                const data = await res.json();
+                if (res.ok) {
+                    const kind = data.class === 'computer_room' ? 'computer' : 'classroom';
+                    const pct = Math.round((data.confidence ?? 0) * 100);
+                    setOutput(kind, data.label, `Уверенность: ${pct}%`);
+                } else {
+                    setOutput('error', data.detail || 'Ошибка распознавания.');
+                }
+            } catch {
+                setOutput('error', 'Сервис недоступен. Проверьте, запущен ли сервер.');
+            } finally {
+                runBtn.disabled = false;
+                runBtn.textContent = 'Определить тип';
+            }
+        });
+    </script>
+</body>
+</html>
